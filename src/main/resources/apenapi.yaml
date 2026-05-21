@@ -1,0 +1,629 @@
+openapi: 3.0.3
+info:
+  title: TechAdvisor Consulting Management API
+  description: |
+    REST API for managing a digital transformation consulting firm.
+    Covers three core business capabilities:
+      - Assigning consultants to client missions
+      - Submitting and validating weekly timesheets
+      - Generating monthly invoices and recording payments
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local host
+tags:
+  - name: Assignments
+    description: Consultant assignments to missions
+  - name: Timesheets
+    description: Weekly time declarations and their validation
+  - name: Invoices
+    description: Monthly invoice generation and payment recording
+
+paths:
+
+  # ---------------------------------------------------------------------------
+  # F1 - Assigning a consultant to a mission
+  # ---------------------------------------------------------------------------
+  /missions/{missionId}/assignments:
+    get:
+      tags: [ Assignments ]
+      summary: List all assignments for a mission
+      operationId: listMissionAssignments
+      parameters:
+        - $ref: '#/components/parameters/MissionId'
+      responses:
+        '200':
+          description: List of assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Assignment'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /missions/{missionId}/assignments/{consultantId}:
+    put:
+      tags: [ Assignments ]
+      summary: Create or update an assignment of a consultant to a mission
+      description: |
+        Idempotent operation that assigns a consultant to a mission with a
+        negotiated daily rate and a planned number of days. Business rules
+        enforced by the server:
+          - The consultant workload over the mission period must not exceed
+            100 percent across all active assignments.
+          - The consultant grade must match the grade required by the mission.
+          - The mission must include at least one manager or partner as a lead.
+          - The negotiated daily rate cannot be lower than 80 percent of the
+            default daily rate associated with the consultant grade.
+      operationId: putAssignment
+      parameters:
+        - $ref: '#/components/parameters/MissionId'
+        - $ref: '#/components/parameters/ConsultantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentInput'
+      responses:
+        '200':
+          description: Assignment updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+        '201':
+          description: Assignment created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: |
+            Business rule violation, for example workload exceeded, grade
+            mismatch, missing lead, or daily rate below the allowed threshold.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ---------------------------------------------------------------------------
+  # F2 - Timesheet submission and validation
+  # ---------------------------------------------------------------------------
+  /consultants/{consultantId}/timesheets/{week}:
+    get:
+      tags: [ Timesheets ]
+      summary: Get a weekly timesheet
+      operationId: getTimesheet
+      parameters:
+        - $ref: '#/components/parameters/ConsultantId'
+        - $ref: '#/components/parameters/Week'
+      responses:
+        '200':
+          description: Timesheet details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timesheet'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      tags: [ Timesheets ]
+      summary: Create or replace a weekly timesheet
+      description: |
+        Idempotent submission of the daily entries for a given ISO week.
+        The server enforces that the sum of day fractions declared on a single
+        day does not exceed 1, and that each mission referenced is an active
+        assignment of the consultant. Once the timesheet has been validated,
+        it can no longer be replaced through this endpoint unless the caller
+        has the partner role.
+      operationId: putTimesheet
+      parameters:
+        - $ref: '#/components/parameters/ConsultantId'
+        - $ref: '#/components/parameters/Week'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TimesheetInput'
+      responses:
+        '200':
+          description: Timesheet replaced
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timesheet'
+        '201':
+          description: Timesheet created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timesheet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          description: The timesheet is already validated and cannot be modified.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: |
+            Business rule violation, for example a daily total greater than 1
+            or a mission that is not an active assignment of the consultant.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /consultants/{consultantId}/timesheets/{week}/validation:
+    put:
+      tags: [ Timesheets ]
+      summary: Validate or reject a timesheet
+      description: |
+        Sets the validation outcome of a weekly timesheet. Only the mission
+        lead can validate or reject a timesheet. A validated timesheet becomes
+        eligible for invoicing.
+      operationId: putTimesheetValidation
+      parameters:
+        - $ref: '#/components/parameters/ConsultantId'
+        - $ref: '#/components/parameters/Week'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidationInput'
+      responses:
+        '200':
+          description: Validation outcome recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Validation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          description: The caller does not have the right to validate this timesheet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ---------------------------------------------------------------------------
+  # F3 - Monthly invoicing
+  # ---------------------------------------------------------------------------
+  /invoices:
+    post:
+      tags: [ Invoices ]
+      summary: Generate an invoice for a mission over a billing period
+      description: |
+        Generates a new invoice from all validated timesheet entries for the
+        given mission over the given billing period. The amount is computed
+        server side as the sum of validated days multiplied by the negotiated
+        daily rate of each consultant on the mission. Timesheet entries that
+        are already part of an existing invoice are excluded.
+      operationId: createInvoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreationRequest'
+      responses:
+        '201':
+          description: Invoice created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          headers:
+            Location:
+              description: URI of the created invoice
+              schema:
+                type: string
+                format: uri
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: |
+            No validated timesheet entry is eligible for invoicing for the
+            given mission and period, or an invoice already exists with the
+            same scope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /invoices/{invoiceId}:
+    get:
+      tags: [ Invoices ]
+      summary: Get an invoice
+      operationId: getInvoice
+      parameters:
+        - $ref: '#/components/parameters/InvoiceId'
+      responses:
+        '200':
+          description: Invoice details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+
+# =============================================================================
+# Components
+# =============================================================================
+components:
+  parameters:
+    MissionId:
+      name: missionId
+      in: path
+      required: true
+      description: Unique identifier of the mission
+      schema:
+        type: string
+
+
+    ConsultantId:
+      name: consultantId
+      in: path
+      required: true
+      description: Unique identifier of the consultant
+      schema:
+        type: string
+
+
+    InvoiceId:
+      name: invoiceId
+      in: path
+      required: true
+      description: Unique identifier of the invoice
+      schema:
+        type: string
+
+
+    Week:
+      name: week
+      in: path
+      required: true
+      description: ISO week identifier, format YYYY-Www
+      schema:
+        type: string
+        pattern: '^[0-9]{4}-W[0-9]{2}$'
+        example: 2026-W21
+
+  responses:
+    BadRequest:
+      description: Malformed or invalid request payload
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFound:
+      description: The requested resource does not exist
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    InternalServerError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    # ---- Shared ----
+    Error:
+      type: object
+      required: [ code, message ]
+      properties:
+        code:
+          type: string
+          example: BUSINESS_RULE_VIOLATION
+        message:
+          type: string
+          example: Consultant workload exceeds 100 percent over the mission period.
+        details:
+          type: array
+          items:
+            type: string
+
+    Grade:
+      type: string
+      enum: [ JUNIOR, SENIOR, MANAGER, PARTNER ]
+
+    Currency:
+      type: string
+      enum: [ MGA ]
+      default: MGA
+
+    # ---- F1 Assignments ----
+    AssignmentInput:
+      type: object
+      required: [ plannedDays, negotiatedDailyRate ]
+      properties:
+        plannedDays:
+          type: integer
+          minimum: 1
+          example: 20
+        negotiatedDailyRate:
+          type: integer
+          description: Daily rate negotiated for the assignment, in MGA
+          minimum: 0
+          example: 750000
+        startDate:
+          type: string
+          format: date
+          example: 2026-06-01
+        endDate:
+          type: string
+          format: date
+          example: 2026-06-30
+
+    Consultant:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/parameters/ConsultantId'
+        name:
+          type: string
+        grade:
+          $ref: '#/components/schemas/Grade'
+
+
+    Mission:
+      type: object
+      properties:
+        description:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+
+
+    Assignment:
+      allOf:
+        - $ref: '#/components/schemas/AssignmentInput'
+        - type: object
+          required: [ mission, consultant, status, createdAt ]
+          properties:
+            mission:
+              $ref: '#/components/schemas/Mission'
+            consultant:
+              $ref: '#/components/schemas/Consultant'
+            status:
+              type: string
+              enum: [ ACTIVE, CLOSED, CANCELLED ]
+            createdAt:
+              type: string
+              format: date-time
+
+    # ---- F2 Timesheets ----
+    TimesheetStatus:
+      type: string
+      enum: [ DRAFT, SUBMITTED, VALIDATED, REJECTED ]
+
+    TimesheetEntry:
+      type: object
+      required: [ date, missionId, dayFraction ]
+      properties:
+        date:
+          type: string
+          format: date
+          example: 2026-05-19
+        missionId:
+          type: string
+        dayFraction:
+          type: number
+          enum: [ 0.5, 1.0 ]
+          example: 1.0
+
+    TimesheetInput:
+      type: object
+      required: [ entries ]
+      properties:
+        entries:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TimesheetEntry'
+
+    Timesheet:
+      allOf:
+        - $ref: '#/components/schemas/TimesheetInput'
+        - type: object
+          required: [ consultantId, week, status ]
+          properties:
+            consultantId:
+              type: string
+
+            week:
+              type: string
+              pattern: '^[0-9]{4}-W[0-9]{2}$'
+              example: 2026-W21
+            status:
+              $ref: '#/components/schemas/TimesheetStatus'
+            submittedAt:
+              type: string
+              format: date-time
+
+    ValidationInput:
+      type: object
+      required: [ outcome ]
+      properties:
+        outcome:
+          type: string
+          enum: [ VALIDATED, REJECTED ]
+        comment:
+          type: string
+          maxLength: 500
+
+    Validation:
+      type: object
+      required: [ id, outcome, validatedAt ]
+      properties:
+        id:
+          type: string
+
+        outcome:
+          type: string
+          enum: [ VALIDATED, REJECTED ]
+        comment:
+          type: string
+        validatedAt:
+          type: string
+          format: date-time
+
+    # ---- F3 Invoices ----
+    InvoiceStatus:
+      type: string
+      enum: [ ISSUED, SENT, PAID, OVERDUE, CANCELLED ]
+
+    InvoiceCreationRequest:
+      type: object
+      required: [ missionId, period ]
+      properties:
+        missionId:
+          type: string
+
+        period:
+          type: string
+          pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+          description: Billing period, format YYYY-MM
+          example: 2026-04
+
+    InvoiceLine:
+      type: object
+      required: [ consultant, daysBilled, dailyRate, subtotal ]
+      properties:
+        consultant:
+          $ref: '#/components/schemas/Consultant'
+        daysBilled:
+          type: number
+          example: 18.5
+        dailyRate:
+          type: integer
+          example: 750000
+        subtotal:
+          type: integer
+          example: 13875000
+
+    Invoice:
+      type: object
+      required:
+        - id
+        - number
+        - missionId
+        - clientId
+        - period
+        - issueDate
+        - status
+        - currency
+        - lines
+        - totalAmount
+      properties:
+        id:
+          type: string
+
+        number:
+          type: string
+          example: INV-2026-00042
+        missionId:
+          type: string
+
+        customerName:
+          type: string
+        customerContact:
+          type: string
+        period:
+          type: string
+          pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+          example: 2026-04
+        issueDate:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/InvoiceStatus'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceLine'
+        totalAmount:
+          type: integer
+          description: Total amount excluding tax, in MGA
+          example: 13875000
+
+    PaymentInput:
+      type: object
+      required: [ amount, paymentDate, method ]
+      properties:
+        amount:
+          type: integer
+          minimum: 1
+          example: 13875000
+        paymentDate:
+          type: string
+          format: date
+          example: 2026-05-15
+        method:
+          type: string
+          enum: [ BANK_TRANSFER, CHECK ]
+        reference:
+          type: string
+          description: External reference such as a bank transfer identifier or check number
+          example: BT-2026-00128
+
+    Payment:
+      allOf:
+        - $ref: '#/components/schemas/PaymentInput'
+        - type: object
+          required: [ invoiceId, recordedAt ]
+          properties:
+            invoiceId:
+              type: string
+
+            recordedAt:
+              type: string
+              format: date-time
