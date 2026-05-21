@@ -23,6 +23,9 @@ public class Client {
         this.contactEmail = contactEmail;
     }
 
+    public Client(String s, String bniMadagascar, String banque, String s1) {
+    }
+
     public int getId() {
         return id;
     }

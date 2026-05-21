@@ -29,6 +29,9 @@ public class Consultant {
         this.grade = grade;
     }
 
+    public Consultant(String s, String s1, Grade grade, LocalDate parse) {
+    }
+
     public String getMatricule() {
         return matricule;
     }
@@ -110,5 +113,9 @@ public class Consultant {
     }
 
     public Object getId() {
+        return null;
+    }
+
+    public void setId(long l) {
     }
 }
