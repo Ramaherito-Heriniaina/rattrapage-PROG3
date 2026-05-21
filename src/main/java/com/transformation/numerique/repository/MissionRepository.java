@@ -2,6 +2,7 @@ package com.transformation.numerique.repository;
 
 import com.transformation.numerique.entity.Mission;
 import org.springframework.stereotype.Repository;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -24,4 +25,6 @@ public class MissionRepository {
         missions.add(mission);
         return mission;
     }
+
+
 }

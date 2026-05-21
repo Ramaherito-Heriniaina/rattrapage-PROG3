@@ -1,0 +1,86 @@
+### ========================================================================
+### PHASE 1 : INITIALISATION (F1)
+### ========================================================================
+
+### 1.1. Création du Consultant Manager
+POST http://localhost:8080/api/consultants
+Content-Type: application/json
+
+{
+  "id": "c-001",
+  "nom": "Rakoto",
+  "prenom": "Jean",
+  "grade": "MANAGER"
+}
+
+### 1.2. Création du Consultant Junior
+POST http://localhost:8080/api/consultants
+Content-Type: application/json
+
+{
+  "id": "c-002",
+  "nom": "Ranaivo",
+  "prenom": "Lova",
+  "grade": "JUNIOR"
+}
+
+### 1.3. Création de la Mission
+POST http://localhost:8080/api/missions
+Content-Type: application/json
+
+{
+  "code": "MS-CLOUD-2026",
+  "nom": "Migration Cloud",
+  "statut": "ACTIVE"
+}
+
+### 1.4. Affectation (Règle Junior + Manager)
+POST http://localhost:8080/api/affectations
+Content-Type: application/json
+
+{
+  "consultant": { "id": "c-002" },
+  "mission": { "code": "MS-CLOUD-2026" },
+  "managerReferent": { "id": "c-001" },
+  "tjmNegocie": 120000
+}
+
+### ========================================================================
+### PHASE 2 : TIMESHEETS (F2)
+### ========================================================================
+
+### 2.1. Soumission d'un Timesheet
+POST http://localhost:8080/api/timesheets
+Content-Type: application/json
+
+{
+  "id": "ts-001",
+  "consultantId": "c-002",
+  "statut": "SUBMITTED",
+  "lignes": [
+    {
+      "date": "2026-05-18",
+      "missionId": "MS-CLOUD-2026",
+      "fractionJour": 1.0
+    }
+  ]
+}
+
+### 2.2. Validation du Timesheet
+PUT http://localhost:8080/api/timesheets/ts-001/valider
+Content-Type: application/json
+
+{
+  "id": "c-001"
+}
+
+### ========================================================================
+### PHASE 3 : FACTURATION (F3)
+### ========================================================================
+
+### 3.1. Génération de la Facture
+POST http://localhost:8080/api/factures/mission/MS-CLOUD-2026
+
+### 3.2. Enregistrement du paiement
+# Remplace FACT-XXXX par le numéro retourné par la requête 3.1
+PUT http://localhost:8080/api/factures/FACT-2026-0001/payer?mode=VIREMENT_BANCAIRE

@@ -1,8 +1,12 @@
 package com.transformation.numerique.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.LocalDate;
 
 public class Consultant {
+
+    @JsonProperty("id")
     private String matricule;
     private String nom;
     private String prenom;
@@ -27,6 +31,9 @@ public class Consultant {
         this.email = email;
         this.dateEmbauche = dateEmbauche;
         this.grade = grade;
+    }
+
+    public Consultant(String s, String s1, Grade grade, LocalDate parse) {
     }
 
     public String getMatricule() {
@@ -109,6 +116,11 @@ public class Consultant {
         this.grade = grade;
     }
 
-    public Object getId() {
+    public String getId() {
+        return this.matricule;
+    }
+
+    public void setId(String id) {
+        this.matricule = id;
     }
 }
