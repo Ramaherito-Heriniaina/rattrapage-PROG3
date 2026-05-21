@@ -1,59 +1,56 @@
 package com.transformation.numerique.service;
 
 import com.transformation.numerique.entity.*;
-import com.transformation.numerique.repository.TimesheetRepository;
+import com.transformation.numerique.repository.LigneTimesheetRepository;
 import org.springframework.stereotype.Service;
-
-
-import java.util.Map;
-import java.util.stream.Collectors;
+import java.math.BigDecimal;
 
 @Service
 public class TimesheetService {
+    private final LigneTimesheetRepository repository;
 
-    private final TimesheetRepository timesheetRepository;
-
-    public TimesheetService(TimesheetRepository timesheetRepository) {
-        this.timesheetRepository = timesheetRepository;
+    public TimesheetService(LigneTimesheetRepository repository) {
+        this.repository = repository;
     }
 
-
-    public Timesheet soumettreTimesheet(Timesheet timesheet, Consultant quiModifie) {
-
-        Timesheet existant = timesheetRepository.findById(timesheet.getId()).orElse(null);
-        if (existant != null && existant.getStatut() == StatutTimesheet.VALIDATED) {
-            if (quiModifie.getGrade() != Grade.ASSOCIE) {
-                throw new IllegalStateException("Un timesheet validé ne peut plus être modifié, sauf par un associé.");
-            }
+    public void declarerTemps(LigneTimesheet ligne) throws Exception {
+        BigDecimal totalJour = repository.getSommeFractionParJour(ligne.getConsultantId(), ligne.getDate());
+        if (totalJour.add(ligne.getFractionJour()).compareTo(BigDecimal.ONE) > 0) {
+            throw new Exception("Saisie invalide : total journée dépasse 1.");
         }
-
-
-        Map<Object, Double> totalParJour = timesheet.getLignes().stream()
-                .collect(Collectors.groupingBy(
-                        LigneTimesheet::getDate,
-                        Collectors.summingDouble(LigneTimesheet::getFractionJour)
-                ));
-
-        for (Map.Entry<Object, Double> entry : totalParJour.entrySet()) {
-            if (entry.getValue() > 1.0) {
-                throw new IllegalArgumentException("Le total déclaré pour le " + entry.getKey() + " dépasse la limite de 1.0 jour (Saisie: " + entry.getValue() + ").");
-            }
-        }
-
-        timesheet.setStatut(StatutTimesheet.SUBMITTED);
-        return timesheetRepository.save(timesheet);
+        repository.save(ligne);
     }
 
-
-    public Timesheet validerTimesheet(String timesheetId, Consultant validateur) {
-        Timesheet timesheet = timesheetRepository.findById(timesheetId)
-                .orElseThrow(() -> new IllegalArgumentException("Timesheet introuvable."));
-
-        if (validateur.getGrade() != Grade.MANAGER && validateur.getGrade() != Grade.ASSOCIE) {
-            throw new IllegalStateException("Seul un manager référent ou un associé peut valider un timesheet.");
+    // CORRECTION : Le paramètre doit être un Timesheet ts, pas un Consultant ts
+    public void validerTimesheet(Timesheet ts, Consultant validateur) throws Exception {
+        Grade gradeValidateur = Grade.valueOf(validateur.getGrade());
+        if (gradeValidateur != Grade.MANAGER) {
+            throw new Exception("Seul un MANAGER peut valider un timesheet.");
         }
 
-        timesheet.setStatut(StatutTimesheet.VALIDATED);
-        return timesheetRepository.save(timesheet);
+        // Assurez-vous que votre entité Timesheet possède bien les méthodes setStatut et getStatut
+        ts.setStatut(StatutTimesheet.VALIDATED.name());
+        repository.updateStatut(ts);
+    }
+
+    public void modifierTimesheet(Timesheet ts, Consultant modificateur) throws Exception {
+        Grade gradeModificateur = Grade.valueOf(modificateur.getGrade());
+
+        // Assurez-vous que ts.getStatut() retourne bien un String pour valueOf()
+        StatutTimesheet statutActuel = StatutTimesheet.valueOf(ts.getStatut());
+
+        if (statutActuel == StatutTimesheet.VALIDATED && gradeModificateur != Grade.ASSOCIE) {
+            throw new Exception("Modification interdite : seul un ASSOCIE peut modifier un timesheet déjà validé.");
+        }
+        repository.update(ts);
+    }
+
+    public boolean validerChargeSemaine(String consultantId, String semaine) {
+        BigDecimal totalCharge = repository.getChargeConsultantSemaine(consultantId, semaine);
+        return totalCharge.compareTo(new BigDecimal("5.0")) <= 0;
+    }
+
+    public Timesheet soumettreTimesheet(Timesheet timesheet, Consultant auteur) {
+        return null;
     }
 }

@@ -23,6 +23,8 @@ public class AffectationController {
             return ResponseEntity.ok(nouvelleAffectation);
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 }

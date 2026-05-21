@@ -3,79 +3,35 @@ package com.transformation.numerique.entity;
 import java.time.LocalDate;
 
 public class Mission {
-    private String code;
-    private String intitule;
-    private LocalDate dateDebut;
-    private LocalDate dateFinPrevue;
-    private LocalDate dateFinReelle;
-    private StatutMission statut;
-    private int clientId;
+    private String id;           // Correspond à 'id' (VARCHAR)
+    private String description;  // Correspond à 'description' (VARCHAR)
+    private String clientId;     // Correspond à 'client_id' (VARCHAR)
+    private LocalDate dateDebut; // Correspond à 'date_debut' (DATE)
+    private LocalDate dateFin;   // Correspond à 'date_fin' (DATE)
 
-    public Mission (){}
+    public Mission() {}
 
-    public Mission(String code, String intitule, LocalDate dateDebut, LocalDate dateFinPrevue, LocalDate dateFinReelle, StatutMission statut, int clientId) {
-        this.code = code;
-        this.intitule = intitule;
-        this.dateDebut = dateDebut;
-        this.dateFinPrevue = dateFinPrevue;
-        this.dateFinReelle = dateFinReelle;
-        this.statut = statut;
+    public Mission(String id, String description, String clientId, LocalDate dateDebut, LocalDate dateFin) {
+        this.id = id;
+        this.description = description;
         this.clientId = clientId;
-    }
-
-    public String getCode() {
-        return code;
-    }
-
-    public void setCode(String code) {
-        this.code = code;
-    }
-
-    public String getIntitule() {
-        return intitule;
-    }
-
-    public void setIntitule(String intitule) {
-        this.intitule = intitule;
-    }
-
-    public LocalDate getDateDebut() {
-        return dateDebut;
-    }
-
-    public void setDateDebut(LocalDate dateDebut) {
         this.dateDebut = dateDebut;
+        this.dateFin = dateFin;
     }
 
-    public LocalDate getDateFinPrevue() {
-        return dateFinPrevue;
-    }
 
-    public void setDateFinPrevue(LocalDate dateFinPrevue) {
-        this.dateFinPrevue = dateFinPrevue;
-    }
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
 
-    public LocalDate getDateFinReelle() {
-        return dateFinReelle;
-    }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
 
-    public void setDateFinReelle(LocalDate dateFinReelle) {
-        this.dateFinReelle = dateFinReelle;
-    }
+    public String getClientId() { return clientId; }
+    public void setClientId(String clientId) { this.clientId = clientId; }
 
-    public StatutMission getStatut() {
-        return statut;
-    }
+    public LocalDate getDateDebut() { return dateDebut; }
+    public void setDateDebut(LocalDate dateDebut) { this.dateDebut = dateDebut; }
 
-    public void setStatut(StatutMission statut) {
-        this.statut = statut;
-    }
-
-    public int getClientId() {
-        return clientId;
-    }
-
-    public void setClientId(int clientId) {
-        this.clientId = clientId;
-    }
+    public LocalDate getDateFin() { return dateFin; }
+    public void setDateFin(LocalDate dateFin) { this.dateFin = dateFin; }
 }

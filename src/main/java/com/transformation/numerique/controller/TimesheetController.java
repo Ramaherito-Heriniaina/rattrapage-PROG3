@@ -1,7 +1,7 @@
 package com.transformation.numerique.controller;
 
-import com.transformation.numerique.entity.Consultant;
-import com.transformation.numerique.entity.Timesheet;
+import com.transformation.numerique.entity.*;
+import com.transformation.numerique.repository.TimesheetRepository;
 import com.transformation.numerique.service.TimesheetService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -9,34 +9,24 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/timesheets")
 public class TimesheetController {
-
     private final TimesheetService timesheetService;
+    private final TimesheetRepository timesheetRepository;
 
-    public TimesheetController(TimesheetService timesheetService) {
+    public TimesheetController(TimesheetService timesheetService, TimesheetRepository timesheetRepository) {
         this.timesheetService = timesheetService;
+        this.timesheetRepository = timesheetRepository;
     }
-
-
-    @PostMapping
-    public ResponseEntity<?> soumettreTimesheet(@RequestBody Timesheet timesheet) {
-        try {
-            Consultant auteur = new Consultant();
-            auteur.setId(timesheet.getConsultantId());
-
-            Timesheet resultat = timesheetService.soumettreTimesheet(timesheet, auteur);
-            return ResponseEntity.ok(resultat);
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
-    }
-
 
     @PutMapping("/{id}/valider")
     public ResponseEntity<?> validerTimesheet(@PathVariable String id, @RequestBody Consultant validateur) {
         try {
-            Timesheet resultat = timesheetService.validerTimesheet(id, validateur);
-            return ResponseEntity.ok(resultat);
-        } catch (IllegalArgumentException | IllegalStateException e) {
+
+            Timesheet ts = timesheetRepository.findById(id)
+                    .orElseThrow(() -> new Exception("Timesheet introuvable"));
+
+            timesheetService.validerTimesheet(ts, validateur);
+            return ResponseEntity.ok(ts);
+        } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }

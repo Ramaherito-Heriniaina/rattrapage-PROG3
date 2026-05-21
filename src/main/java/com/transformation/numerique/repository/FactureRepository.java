@@ -14,11 +14,11 @@ public class FactureRepository {
     public List<Facture> findAll() { return factures; }
 
     public Optional<Facture> findByNumero(String numero) {
-        return factures.stream().filter(f -> f.getNumeroUnique().equals(numero)).findFirst();
+        return factures.stream().filter(f -> f.getId().equals(numero)).findFirst();
     }
 
     public Facture save(Facture facture) {
-        this.findByNumero(facture.getNumeroUnique()).ifPresent(factures::remove);
+        this.findByNumero(facture.getId()).ifPresent(factures::remove);
         factures.add(facture);
         return facture;
     }

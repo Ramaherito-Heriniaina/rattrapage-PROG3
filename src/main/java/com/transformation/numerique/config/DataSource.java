@@ -12,7 +12,7 @@ public class DataSource {
     @Bean
     public Connection getConnection() {
         try {
-            String jdbcURL = "jdbc:postgresql://localhost:5432/techadvisor_db";
+            String jdbcURL = "jdbc:postgresql://localhost:5432/techadvisor";
             String user = "postgres";
             String password = "Hery101005";
             return DriverManager.getConnection(jdbcURL, user, password);
